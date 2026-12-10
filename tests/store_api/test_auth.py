@@ -441,6 +441,19 @@ def test_validation_bad_email_no_dot(order_client):
     assert b"customer_email" in resp.data
 
 
+@pytest.mark.parametrize("bad", ["a b@example.com", "user@exa mple.com", "user@example..com", "user@.example.com", "user@example."])
+def test_validation_bad_email_whitespace_or_empty_label(order_client, bad):
+    resp = _post_order(order_client, customer_email=bad)
+    assert resp.status_code == 400
+    assert b"customer_email" in resp.data
+
+
+@pytest.mark.parametrize("good", ["a.b+c@sub.example.co.uk", "user@example.com"])
+def test_validation_good_email_variants_accepted(order_client, good):
+    resp = _post_order(order_client, customer_email=good)
+    assert resp.status_code != 400 or b"customer_email" not in resp.data
+
+
 def test_validation_email_too_long(order_client):
     resp = _post_order(order_client, customer_email="a" * 250 + "@b.com")
     assert resp.status_code == 400

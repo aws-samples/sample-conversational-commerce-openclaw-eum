@@ -736,7 +736,8 @@ def create_order():
     if len(customer_name) > 100:
         return _err("customer_name must be 100 characters or fewer.")
     if customer_email:
-        if len(customer_email) > 254 or not re.match(r'^[^@]+@[^@]+\.[^@]+$', customer_email):
+        # Domain labels exclude "." so the pattern has no overlapping repetition (CodeQL py/polynomial-redos).
+        if len(customer_email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+', customer_email):
             return _err("customer_email is not a valid email address.")
     if customer_phone:
         # Same rule as the storefront (web/static/js/store.js): + then 7 to 15 digits.
