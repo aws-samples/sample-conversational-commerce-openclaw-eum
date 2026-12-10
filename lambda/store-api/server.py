@@ -92,6 +92,20 @@ def _get_api_token() -> str | None:
     return None
 
 
+def _is_valid_email(address: str) -> bool:
+    """Shape check only: one "@", no whitespace, a domain with at least two non-empty labels.
+
+    Written without a regular expression so CodeQL's polynomial-ReDoS rule has nothing to flag.
+    """
+    if len(address) > 254 or any(c.isspace() for c in address):
+        return False
+    local, at, domain = address.partition("@")
+    if not at or not local or "@" in domain:
+        return False
+    labels = domain.split(".")
+    return len(labels) >= 2 and all(labels)
+
+
 # ---------------------------------------------------------------------------
 # Per-address notification rate limiter for POST /api/orders
 # ---------------------------------------------------------------------------
@@ -736,8 +750,7 @@ def create_order():
     if len(customer_name) > 100:
         return _err("customer_name must be 100 characters or fewer.")
     if customer_email:
-        # Domain labels exclude "." so the pattern has no overlapping repetition (CodeQL py/polynomial-redos).
-        if len(customer_email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+', customer_email):
+        if not _is_valid_email(customer_email):
             return _err("customer_email is not a valid email address.")
     if customer_phone:
         # Same rule as the storefront (web/static/js/store.js): + then 7 to 15 digits.
